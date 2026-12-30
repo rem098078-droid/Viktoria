@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Мой личный ИИ</title>
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Мой ИИ" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Мой личный ИИ","short_name":"Мой ИИ","start_url":".","display":"standalone","background_color":"#0b0f17","theme_color":"#0b0f17"}' />
+  <style>
+    :root {
+      --bg: #0b0f17; --panel: rgba(20, 26, 38, 0.92); --card: #121824;
+      --user: linear-gradient(135deg, #2563eb, #4f46e5); --ai: #171f2e;
+      --text: #f3f6fb; --muted: #94a3b8; --border: rgba(148, 163, 184, 0.18);
+      --accent: #10b981; --danger: #ef4444; --glass: rgba(255, 255, 255, 0.06);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #152036 0%, var(--bg) 55%);
+      color: var(--text); display: flex; flex-direction: column;
+      height: 100dvh; overflow: hidden;
+    }
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--glass);
+      color: var(--text); border-radius: 14px; padding: 9px 13px; font-size: 13px;
+      font-weight: 500; display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; cursor: pointer; white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn.primary { background: var(--user); border-color: transparent; font-weight: 600; }
+    .btn.active { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.6); color: #6ee7b7; }
+    .btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .btn.icon { width: 42px; height: 42px; padding: 0; font-size: 17px; }
+    #lockScreen {
+      position: fixed; inset: 0; background: var(--bg); z-index: 100;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; gap: 14px; text-align: center;
+    }
+    #lockScreen.hidden { display: none; }
+    #lockScreen input { max-width: 240px; text-align: center; font-size: 22px; letter-spacing: 6px; }
+    header {
+      padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    header h1 { font-size: 15px; margin: 0; font-weight: 650; }
+    .toolbar { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .toolbar::-webkit-scrollbar { display: none; }
+    .drawer {
+      display: none; padding: 12px 14px; background: var(--panel);
+      border-bottom: 1px solid var(--border); gap: 8px; flex-direction: column;
+      max-height: 48dvh; overflow-y: auto;
+    }
+    .drawer.open { display: flex; }
+    input, textarea, select {
+      width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 13px; padding: 10px 12px; font-size: 14px; font-family: inherit; outline: none;
+    }
+    .item-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+      padding: 9px 12px; display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; font-size: 13px;
+    }
+    .item-card small { color: var(--muted); display: block; margin-top: 2px; }
+    #quickChips { display: flex; gap: 6px; padding: 8px 12px 0; overflow-x: auto; scrollbar-width: none; }
+    #quickChips::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border); background: rgba(37, 99, 235, 0.12); color: #bfdbfe;
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    #chat { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .msg {
+      max-width: 88%; padding: 11px 14px; border-radius: 18px;
+      line-height: 1.48; white-space: pre-wrap; word-break: break-word; font-size: 14px;
+    }
+    .msg.user { align-self: flex-end; background: var(--user); border-bottom-right-radius: 6px; }
+    .msg.ai { align-self: flex-start; background: var(--ai); border: 1px solid var(--border); border-bottom-left-radius: 6px; }
+    .msg img { max-width: 100%; border-radius: 12px; margin-top: 8px; display: block; }
+    #attachmentBar {
+      display: none; padding: 7px 12px; background: var(--panel); border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--muted); justify-content: space-between; align-items: center;
+    }
+    #attachmentBar.show { display: flex; }
+    footer {
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      background: var(--panel); border-top: 1px solid var(--border);
+      display: flex; gap: 6px; align-items: flex-end;
+    }
+    textarea { min-height: 42px; max-height: 124px; resize: none; }
+  </style>
+</head>
+<body>
+  <div id="lockScreen">
+    <h2 id="lockTitle" style="margin:0;">Личный доступ</h2>
+    <p id="lockDesc" style="margin:0;color:var(--muted);font-size:14px;">Введи свой ПИН-код</p>
+    <input id="pinInput" type="password" inputmode="numeric" placeholder="••••" />
+    <button class="btn primary" id="pinSubmit">Войти</button>
+    <small id="lockError" style="color:#f87171;"></small>
+  </div>
+
+  <header>
+    <div class="header-top">
+      <div class="brand"><span class="dot"></span><h1>Мой личный ИИ</h1></div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn" id="toggleVoiceOut">🔇 Голос</button>
+        <button class="btn danger" id="clearChat">Очистить</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="toggleNotes">Заметки</button>
+      <button class="btn" id="toggleReminders">Напоминания</button>
+      <button class="btn" id="toggleMemory">О себе</button>
+      <button class="btn" id="toggleSettings">API и прокси</button>
+      <button class="btn" id="exportBackup">Экспорт</button>
+      <button class="btn" id="importBackupBtn">Импорт</button>
+      <input id="importBackupInput" type="file" accept=".json" hidden />
+    </div>
+  </header>
+
+  <section id="settings" class="drawer">
+    <small style="color:var(--muted);">Основной провайдер:</small>
+    <input id="apiUrl" type="url" placeholder="Endpoint (URL сервиса)" />
+    <input id="apiKey" type="password" placeholder="API-ключ" />
+    <input id="modelName" type="text" placeholder="Модель" />
+    <small style="color:var(--muted);margin-top:4px;">Запасной провайдер (необязательно):</small>
+    <input id="backupUrl" type="url" placeholder="Резервный Endpoint" />
+    <input id="backupKey" type="password" placeholder="Резервный API-ключ" />
+    <small style="color:var(--muted);margin-top:4px;">Посредник (необязательно):</small>
+    <input id="relayUrl" type="url" placeholder="HTTPS Relay (с ?url= в конце)" />
+    <input id="relaySecret" type="password" placeholder="Пароль посредника (RELAY_SECRET)" />
+    <select id="searchMode">
+      <option value="wiki">Поиск: Wikipedia</option>
+      <option value="relay_search">Поиск: через свой Relay</option>
+      <option value="off">Поиск: выключен</option>
+    </select>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="btn primary" id="saveSettings" style="flex:1;">Сохранить</button>
+      <button class="btn" id="changePin">Сменить ПИН</button>
+    </div>
+  </section>
+
+  <section id="memoryDrawer" class="drawer">
+    <textarea id="aboutMe" rows="3" placeholder="О себе: город, язык, формат ответов..."></textarea>
+    <input id="systemRole" type="text" placeholder="Роль ИИ" />
+    <button class="btn primary" id="saveMemory">Сохранить память</button>
+  </section>
+
+  <section id="notesDrawer" class="drawer">
+    <div style="display:flex;gap:6px;">
+      <input id="newNoteInput" type="text" placeholder="Новая заметка..." />
+      <button class="btn primary" id="addNoteBtn">+</button>
+    </div>
+    <div id="notesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+  </section>
+
+  <section id="remindersDrawer" class="drawer">
+    <input id="remText" type="text" placeholder="О чём напомнить?" />
+    <div style="display:flex;gap:6px;">
+      <input id="remTime" type="datetime-local" style="flex:1;" />
+      <button class="btn primary" id="addRemBtn">Добавить</button>
+    </div>
+    <div id="remindersList" style="display:flex;flex-direction:column;gap:6px;"></div>
+  </section>
+
+  <div id="quickChips">
+    <button class="chip" data-prefix="Сделай краткую выжимку: ">Кратко</button>
+    <button class="chip" data-prefix="Переведи на русский и объясни смысл: ">Перевод</button>
+    <button class="chip" data-prefix="Объясни простыми словами: ">Просто</button>
+    <button class="chip" data-prefix="Проверь текст на ошибки и улучши: ">Правка</button>
+  </div>
+
+  <main id="chat"></main>
+
+  <div id="attachmentBar">
+    <span id="attachmentLabel">Файл прикреплён</span>
+    <button class="btn" id="removeAttachment" style="padding:4px 9px;">✕</button>
+  </div>
+
+  <footer>
+    <input id="fileInput" type="file" accept="image/*,.txt,.md,.json,.csv" hidden />
+    <button class="btn icon" id="attachBtn" title="Файл или фото">📎</button>
+    <button class="btn icon" id="webBtn" title="Поиск">🌐</button>
+    <button class="btn icon" id="micBtn" title="Голос">🎤</button>
+    <textarea id="prompt" placeholder="Напиши или надиктуй..."></textarea>
+    <button class="btn primary icon" id="send">➤</button>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "my_personal_ai_v3";
+    const PIN_KEY = "my_personal_ai_pin";
+    const defaultState = {
+      apiUrl: "", apiKey: "", model: "",
+      backupUrl: "", backupKey: "",
+      relayUrl: "", relaySecret: "", searchMode: "wiki",
+      aboutMe: "", systemRole: "Ты личный помощник. Отвечай чётко и полезно.",
+      voiceOut: false, webSearch: true,
+      notes: [], reminders: [],
+      messages: [
+        { role: "assistant", content: "Привет! Всё уже готово: заметки, напоминания, голос и поиск работают сразу. А если захочешь подключить нейросеть — открой «API и прокси»." }
+      ]
+    };
+    const state = { ...defaultState, ...(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {}) };
+    let pendingAttachment = null;
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+    const lockScreen = document.getElementById("lockScreen");
+    const pinInput = document.getElementById("pinInput");
+    const lockError = document.getElementById("lockError");
+    if (!localStorage.getItem(PIN_KEY)) {
+      document.getElementById("lockTitle").textContent = "Придумай ПИН-код";
+      document.getElementById("lockDesc").textContent = "Защита доступа на этом смартфоне";
+    }
+    document.getElementById("pinSubmit").onclick = () => {
+      const v = pinInput.value.trim();
+      if (v.length < 4) { lockError.textContent = "Минимум 4 символа"; return; }
+      const saved = localStorage.getItem(PIN_KEY);
+      if (!saved || saved === v) {
+        if (!saved) localStorage.setItem(PIN_KEY, v);
+        lockScreen.classList.add("hidden");
+        if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+      } else lockError.textContent = "Неверный ПИН-код";
+      pinInput.value = "";
+    };
+    document.getElementById("changePin").onclick = () => {
+      const next = prompt("Новый ПИН (от 4 символов):");
+      if (next && next.trim().length >= 4) { localStorage.setItem(PIN_KEY, next.trim()); alert("ПИН обновлён"); }
+    };
+
+    const chatEl = document.getElementById("chat");
+    const promptEl = document.getElementById("prompt");
+    const voiceBtn = document.getElementById("toggleVoiceOut");
+    const webBtn = document.getElementById("webBtn");
+
+    function updateButtons() {
+      voiceBtn.textContent = state.voiceOut ? "🔊 Голос" : "🔇 Голос";
+      voiceBtn.classList.toggle("active", state.voiceOut);
+      webBtn.classList.toggle("active", state.webSearch && state.searchMode !== "off");
+    }
+    function renderChat() {
+      chatEl.innerHTML = "";
+      for (const m of state.messages) {
+        const div = document.createElement("div");
+        div.className = "msg " + (m.role === "user" ? "user" : "ai");
+        div.textContent = m.content;
+        if (m.image) { const img = document.createElement("img"); img.src = m.image; div.appendChild(img); }
+        chatEl.appendChild(div);
+      }
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+    function closeDrawers(except) {
+      ["settings", "memoryDrawer", "notesDrawer", "remindersDrawer"].forEach(id => {
+        if (id !== except) document.getElementById(id).classList.remove("open");
+      });
+    }
+
+    document.getElementById("toggleSettings").onclick = () => {
+      closeDrawers("settings");
+      ["apiUrl","apiKey","modelName","backupUrl","backupKey","relayUrl","relaySecret","searchMode"].forEach(k => {
+        document.getElementById(k).value = state[k === "modelName" ? "model" : k] || "";
+      });
+      document.getElementById("settings").classList.toggle("open");
+    };
+    document.getElementById("saveSettings").onclick = () => {
+      state.apiUrl = document.getElementById("apiUrl").value.trim();
+      state.apiKey = document.getElementById("apiKey").value.trim();
+      state.model = document.getElementById("modelName").value.trim();
+      state.backupUrl = document.getElementById("backupUrl").value.trim();
+      state.backupKey = document.getElementById("backupKey").value.trim();
+      state.relayUrl = document.getElementById("relayUrl").value.trim();
+      state.relaySecret = document.getElementById("relaySecret").value.trim();
+      state.searchMode = document.getElementById("searchMode").value;
+      save(); updateButtons(); document.getElementById("settings").classList.remove("open");
+    };
+
+    document.getElementById("toggleMemory").onclick = () => {
+      closeDrawers("memoryDrawer");
+      document.getElementById("aboutMe").value = state.aboutMe || "";
+      document.getElementById("systemRole").value = state.systemRole || "";
+      document.getElementById("memoryDrawer").classList.toggle("open");
+    };
+    document.getElementById("saveMemory").onclick = () => {
+      state.aboutMe = document.getElementById("aboutMe").value.trim();
+      state.systemRole = document.getElementById("systemRole").value.trim();
+      save(); document.getElementById("memoryDrawer").classList.remove("open");
+    };
+
+    document.getElementById("exportBackup").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+      a.download = "my-ai-backup.json"; a.click();
+    };
+    const importInput = document.getElementById("importBackupInput");
+    document.getElementById("importBackupBtn").onclick = () => importInput.click();
+    importInput.onchange = () => {
+      const f = importInput.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { Object.assign(state, JSON.parse(r.result)); save(); updateButtons(); renderChat(); alert("Копия восстановлена"); }
+        catch { alert("Ошибка в файле"); }
+      };
+      r.readAsText(f);
+    };
+
+    function renderNotes() {
+      const list = document.getElementById("notesList");
+      list.innerHTML = state.notes.length ? "" : "<small style='color:var(--muted)'>Заметок пока нет</small>";
+      state.notes.forEach((n, i) => {
+        const card = document.createElement("div"); card.className = "item-card";
+        card.innerHTML = `<div>${n.text}<small>${new Date(n.date).toLocaleString("ru-RU")}</small></div>`;
+        const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "✕";
+        del.onclick = () => { state.notes.splice(i, 1); save(); renderNotes(); };
+        card.appendChild(del); list.appendChild(card);
+      });
+    }
+    document.getElementById("toggleNotes").onclick = () => { closeDrawers("notesDrawer"); renderNotes(); document.getElementById("notesDrawer").classList.toggle("open"); };
+    document.getElementById("addNoteBtn").onclick = () => {
+      const inp = document.getElementById("newNoteInput"); if (!inp.value.trim()) return;
+      state.notes.unshift({ text: inp.value.trim(), date: new Date().toISOString() });
+      inp.value = ""; save(); renderNotes();
+    };
+
+    function renderReminders() {
+      const list = document.getElementById("remindersList");
+      list.innerHTML = state.reminders.length ? "" : "<small style='color:var(--muted)'>Напоминаний нет</small>";
+      state.reminders.forEach((r, i) => {
+        const card = document.createElement("div"); card.className = "item-card";
+        card.innerHTML = `<div>${r.text}<small>${new Date(r.time).toLocaleString("ru-RU")}</small></div>`;
+        const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "✕";
+        del.onclick = () => { state.reminders.splice(i, 1); save(); renderReminders(); };
+        card.appendChild(del); list.appendChild(card);
+      });
+    }
+    document.getElementById("toggleReminders").onclick = () => { closeDrawers("remindersDrawer"); renderReminders(); document.getElementById("remindersDrawer").classList.toggle("open"); };
+    document.getElementById("addRemBtn").onclick = () => {
+      const txt = document.getElementById("remText").value.trim(), t = document.getElementById("remTime").value;
+      if (!txt || !t) return;
+      state.reminders.push({ text: txt, time: new Date(t).toISOString(), done: false });
+      document.getElementById("remText").value = ""; save(); renderReminders();
+    };
+    setInterval(() => {
+      const now = Date.now(); let changed = false;
+      state.reminders.forEach(r => {
+        if (!r.done && new Date(r.time).getTime() <= now) {
+          r.done = true; changed = true;
+          if ("Notification" in window && Notification.permission === "granted") new Notification("Напоминание", { body: r.text });
+          else alert("⏰ Напоминание: " + r.text);
+          speak("Напоминание: " + r.text);
+        }
+      });
+      if (changed) { state.reminders = state.reminders.filter(r => !r.done); save(); renderReminders(); }
+    }, 10000);
+
+    voiceBtn.onclick = () => { state.voiceOut = !state.voiceOut; save(); updateButtons(); };
+    function speak(text) {
+      if (!state.voiceOut || !("speechSynthesis" in window)) return;
+      speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "ru-RU"; speechSynthesis.speak(u);
+    }
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const micBtn = document.getElementById("micBtn");
+    if (SpeechRec) {
+      const rec = new SpeechRec(); rec.lang = "ru-RU"; let listening = false;
+      micBtn.onclick = () => { if (listening) rec.stop(); else { listening = true; micBtn.classList.add("active"); rec.start(); } };
+      rec.onresult = (e) => { promptEl.value = (promptEl.value + " " + e.results[0][0].transcript).trim(); };
+      rec.onend = () => { listening = false; micBtn.classList.remove("active"); };
+    }
+
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.onclick = () => { promptEl.value = btn.dataset.prefix + promptEl.value; promptEl.focus(); };
+    });
+    const fileInput = document.getElementById("fileInput"), attachBar = document.getElementById("attachmentBar");
+    document.getElementById("attachBtn").onclick = () => fileInput.click();
+    document.getElementById("removeAttachment").onclick = () => { pendingAttachment = null; attachBar.classList.remove("show"); fileInput.value = ""; };
+    fileInput.onchange = () => {
+      const file = fileInput.files[0]; if (!file) return;
+      const reader = new FileReader();
+      if (file.type.startsWith("image/")) {
+        reader.onload = () => { pendingAttachment = { type: "image", name: file.name, data: reader.result }; document.getElementById("attachmentLabel").textContent = "Фото: " + file.name; attachBar.classList.add("show"); };
+        reader.readAsDataURL(file);
+      } else {
+        reader.onload = () => { pendingAttachment = { type: "text", name: file.name, data: reader.result.slice(0, 20000) }; document.getElementById("attachmentLabel").textContent = "Файл: " + file.name; attachBar.classList.add("show"); };
+        reader.readAsText(file);
+      }
+    };
+
+    webBtn.onclick = () => { state.webSearch = !state.webSearch; save(); updateButtons(); };
+    function wrapUrl(url) {
+      const relay = (state.relayUrl || "").trim();
+      if (!relay) return url;
+      return relay.endsWith("=") ? relay + encodeURIComponent(url) : relay.replace(/\/$/, "") + "/" + url;
+    }
+    async function fetchWebContext(query) {
+      if (!state.webSearch || state.searchMode === "off") return "";
+      try {
+        const rawUrl = `https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=4`;
+        const isRelay = state.searchMode === "relay_search" && state.relayUrl;
+        const headers = {};
+        if (isRelay && state.relaySecret) headers["X-Relay-Secret"] = state.relaySecret;
+        const r = await fetch(isRelay ? wrapUrl(rawUrl) : rawUrl, { headers });
+        const d = await r.json();
+        return (d.query?.search || []).map(i => `• ${i.title}: ${i.snippet.replace(/<[^>]+>/g, "")}`).join("\n");
+      } catch { return ""; }
+    }
+    async function callEndpoint(url, key, messages) {
+      const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + key };
+      if (state.relaySecret) headers["X-Relay-Secret"] = state.relaySecret;
+      const res = await fetch(wrapUrl(url), { method: "POST", headers, body: JSON.stringify({ model: state.model, messages }) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content || "Пустой ответ.";
+    }
+    async function askAI(userText, att) {
+      if (userText.toLowerCase().startsWith("заметка:")) {
+        const note = userText.slice(8).trim();
+        state.notes.unshift({ text: note, date: new Date().toISOString() }); save();
+        return `Сохранил заметку: ${note}`;
+      }
+      const webInfo = await fetchWebContext(userText);
+      const sysParts = [state.systemRole, state.aboutMe ? "О пользователе: " + state.aboutMe : ""].filter(Boolean).join("\n");
+      const history = state.messages.slice(-16).map(m => ({ role: m.role, content: m.content }));
+      if (sysParts) history.unshift({ role: "system", content: sysParts });
+      let finalText = userText;
+      if (att?.type === "text") finalText += `\n\n[Файл ${att.name}]:\n${att.data}`;
+      if (webInfo) finalText += `\n\n[Поиск]:\n${webInfo}`;
+      history[history.length - 1] = {
+        role: "user",
+        content: att?.type === "image" ? [{ type: "text", text: finalText }, { type: "image_url", image_url: { url: att.data } }] : finalText
+      };
+      if (!state.apiUrl || !state.apiKey || !state.model) {
+        return webInfo ? "Нашёл в сети:\n" + webInfo : "Открой «API и прокси» и впиши ключ.";
+      }
+      try { return await callEndpoint(state.apiUrl, state.apiKey, history); }
+      catch (err) {
+        if (state.backupUrl && state.backupKey) {
+          try { return await callEndpoint(state.backupUrl, state.backupKey, history); }
+          catch (err2) { return "Оба адреса недоступны: " + err2.message; }
+        }
+        return "Ошибка соединения: " + err.message;
+      }
+    }
+    async function sendMessage() {
+      const text = promptEl.value.trim(); if (!text && !pendingAttachment) return;
+      const att = pendingAttachment; promptEl.value = ""; pendingAttachment = null; attachBar.classList.remove("show"); fileInput.value = "";
+      state.messages.push({ role: "user", content: text || `[Вложение: ${att.name}]`, image: att?.type === "image" ? att.data : undefined });
+      save(); renderChat();
+      const reply = await askAI(text || "Опиши изображение", att);
+      state.messages.push({ role: "assistant", content: reply });
+      save(); renderChat(); speak(reply);
+    }
+    document.getElementById("clearChat").onclick = () => { if (confirm("Очистить чат?")) { state.messages = state.messages.slice(0, 1); save(); renderChat(); } };
+    document.getElementById("send").onclick = sendMessage;
+    promptEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+    updateButtons(); renderChat();
+  </script>
+</body>
+</html>
