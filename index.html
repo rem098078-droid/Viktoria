@@ -147,19 +147,19 @@
     <div class="grid">
       <label>
         <div class="hint">Endpoint (URL сервиса)</div>
-        <input id="endpointInput" type="text" placeholder="https://generativelanguage.googleapis.com/v1beta/models" />
+        <input id="endpointInput" type="text" placeholder="https://api.groq.com/openai/v1/chat/completions" />
       </label>
       <label>
-        <div class="hint">API-ключ Google AI Studio</div>
-        <input id="apiKeyInput" type="password" placeholder="AIza..." />
+        <div class="hint">API-ключ (gsk_... или AIza...)</div>
+        <input id="apiKeyInput" type="password" placeholder="gsk_..." />
       </label>
       <label>
         <div class="hint">Модель</div>
-        <input id="modelInput" type="text" placeholder="gemini-2.5-flash" />
+        <input id="modelInput" type="text" placeholder="llama-3.3-70b-versatile" />
       </label>
       <label>
-        <div class="hint">Посредник (Cloudflare Worker)</div>
-        <input id="relayUrlInput" type="text" placeholder="https://raspy-cell-7c42.rem098078.workers.dev" />
+        <div class="hint">Посредник (Cloudflare Worker, необязательно)</div>
+        <input id="relayUrlInput" type="text" placeholder="Оставьте пустым для прямого запроса к Groq" />
       </label>
       <label>
         <div class="hint">Пароль посредника (RELAY_SECRET)</div>
@@ -170,7 +170,7 @@
         <select id="searchModeInput">
           <option value="off">Выключен</option>
           <option value="wiki">Википедия через Relay</option>
-          <option value="google">Google Grounding</option>
+          <option value="google">Google Grounding (только Gemini)</option>
         </select>
       </label>
     </div>
@@ -196,11 +196,14 @@
 
   <script>
     const STORAGE_KEY = "viktoria_config_v1";
+    const DEFAULT_GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+    const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
+
     const state = {
-      endpoint: "https://generativelanguage.googleapis.com/v1beta/models",
+      endpoint: DEFAULT_GROQ_ENDPOINT,
       apiKey: "",
-      model: "gemini-2.5-flash",
-      relayUrl: "https://raspy-cell-7c42.rem098078.workers.dev",
+      model: DEFAULT_GROQ_MODEL,
+      relayUrl: "",
       relaySecret: "",
       searchMode: "off",
       history: []
@@ -224,7 +227,21 @@
     };
 
     function cleanUrl(u) {
-      return (u || "").trim().replace(/\?url=$/i, "").replace(/\/+$/, "");
+      let s = (u || "").trim();
+      const mdMatch = s.match(/\((https?:\/\/[^)\s]+)\)/i);
+      if (mdMatch) s = mdMatch[1];
+      return s.replace(/\]+$/g, "").replace(/\?url=$/i, "").replace(/\/+$/, "");
+    }
+
+    function isOpenAiCompatible(endpoint, model, apiKey) {
+      const ep = (endpoint || "").toLowerCase();
+      const m = (model || "").toLowerCase();
+      const k = (apiKey || "").trim();
+      if (ep.includes("generativelanguage.googleapis.com")) return false;
+      if (ep.includes("api.groq.com") || ep.includes("openrouter.ai") || ep.includes("/openai/v1/chat/completions")) return true;
+      if (k.startsWith("gsk_") || k.startsWith("sk-or-")) return true;
+      if (/^(llama-|qwen-|deepseek-|mixtral-|gemma-)/.test(m)) return true;
+      return false;
     }
 
     function loadState() {
@@ -242,9 +259,9 @@
     }
 
     function saveState() {
-      state.endpoint = cleanUrl(el.endpoint.value) || "https://generativelanguage.googleapis.com/v1beta/models";
+      state.endpoint = cleanUrl(el.endpoint.value) || DEFAULT_GROQ_ENDPOINT;
       state.apiKey = el.apiKey.value.trim();
-      state.model = (el.model.value || "gemini-2.5-flash").trim();
+      state.model = (el.model.value || DEFAULT_GROQ_MODEL).trim();
       state.relayUrl = cleanUrl(el.relayUrl.value);
       state.relaySecret = el.relaySecret.value.trim();
       state.searchMode = el.searchMode.value;
@@ -295,14 +312,59 @@
       }
     }
 
+    async function callOpenAiCompatible(history, webContext) {
+      let targetUrl = cleanUrl(state.endpoint);
+      if (!targetUrl || targetUrl.includes("generativelanguage.googleapis.com")) {
+        targetUrl = DEFAULT_GROQ_ENDPOINT;
+      }
+      if (!/\/chat\/completions$/i.test(targetUrl)) {
+        targetUrl = targetUrl.replace(/\/+$/, "") + "/chat/completions";
+      }
+
+      const headers = { "Content-Type": "application/json" };
+      if (state.apiKey) headers["Authorization"] = `Bearer ${state.apiKey}`;
+      if (state.relaySecret && state.relayUrl) headers["X-Relay-Secret"] = state.relaySecret;
+
+      const messages = history.map(m => ({
+        role: m.role === "user" ? "user" : "assistant",
+        content: m.text
+      }));
+
+      if (webContext) {
+        messages.unshift({
+          role: "system",
+          content: "Контекст из поиска (используй для ответа, ссылки не бери в скобки):\n" + webContext
+        });
+      }
+
+      const modelName = (state.model || DEFAULT_GROQ_MODEL).replace(/^models\//, "");
+      const res = await fetch(wrapUrl(targetUrl), {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ model: modelName, messages })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(`HTTP ${res.status}${errText ? ": " + errText.slice(0, 220) : ""}`);
+      }
+
+      const data = await res.json();
+      const text = data?.choices?.[0]?.message?.content;
+      return (typeof text === "string" ? text : "").trim() || "Пустой ответ от модели.";
+    }
+
     async function callGemini(history, webContext) {
-      const base = cleanUrl(state.endpoint).replace(/\/openai\/chat\/completions$/i, "").replace(/\/models$/i, "");
+      const base = cleanUrl(state.endpoint)
+        .replace(/\/openai\/v1\/chat\/completions$/i, "")
+        .replace(/\/openai\/chat\/completions$/i, "")
+        .replace(/\/models$/i, "");
       const modelName = (state.model || "gemini-2.5-flash").replace(/^models\//, "");
       const targetUrl = `${base}/models/${encodeURIComponent(modelName)}:generateContent`;
 
       const headers = { "Content-Type": "application/json" };
       if (state.apiKey) headers["x-goog-api-key"] = state.apiKey;
-      if (state.relaySecret) headers["X-Relay-Secret"] = state.relaySecret;
+      if (state.relaySecret && state.relayUrl) headers["X-Relay-Secret"] = state.relaySecret;
 
       const contents = history.map(m => ({
         role: m.role === "user" ? "user" : "model",
@@ -329,7 +391,7 @@
 
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
-        throw new Error(`HTTP ${res.status}${errText ? ": " + errText.slice(0, 180) : ""}`);
+        throw new Error(`HTTP ${res.status}${errText ? ": " + errText.slice(0, 220) : ""}`);
       }
 
       const data = await res.json();
@@ -373,7 +435,9 @@
 
       try {
         const webContext = state.searchMode === "wiki" ? await fetchWikiContext(text) : "";
-        const reply = await callGemini(state.history, webContext);
+        const reply = isOpenAiCompatible(state.endpoint, state.model, state.apiKey)
+          ? await callOpenAiCompatible(state.history, webContext)
+          : await callGemini(state.history, webContext);
         pending.remove();
         state.history.push({ role: "model", text: reply });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
