@@ -2,33 +2,46 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <title>Виктория — личный ИИ</title>
   <style>
     :root {
-      --bg: #0f1320;
-      --panel: #171d30;
-      --panel-2: #202842;
-      --text: #eef2ff;
-      --muted: #9aa6c7;
-      --accent: #5b6cff;
-      --danger: #d9485f;
-      --ok: #2bb673;
-      --border: #2d3759;
+      --bg: #090d16;
+      --panel: rgba(18, 25, 43, 0.86);
+      --panel-2: rgba(31, 42, 71, 0.72);
+      --text: #f3f6ff;
+      --muted: #9aa8cc;
+      --accent: #6c7bff;
+      --accent-2: #8b5cf6;
+      --cyan: #22d3ee;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --border: rgba(148, 163, 255, 0.22);
     }
-    * { box-sizing: border-box; }
-    body {
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      height: 100dvh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(108, 123, 255, 0.22), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.14), transparent 38%),
+        var(--bg);
       color: var(--text);
-      min-height: 100vh;
+    }
+    .app {
+      height: 100dvh;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
     header {
-      padding: 12px 14px;
+      flex-shrink: 0;
+      padding: 10px 12px;
       background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
@@ -39,63 +52,143 @@
     .title {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-weight: 700;
+      letter-spacing: 0.01em;
     }
     .dot {
       width: 10px;
       height: 10px;
       border-radius: 50%;
       background: var(--ok);
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.85);
     }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
     }
-    button, select, input, textarea {
+
+    /* Современный стиль всех кнопок */
+    button {
+      position: relative;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      background: linear-gradient(180deg, rgba(44, 58, 96, 0.72), rgba(24, 32, 56, 0.88));
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 4px 14px rgba(0, 0, 0, 0.25);
+      transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    button:hover {
+      border-color: rgba(130, 224, 255, 0.55);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 6px 18px rgba(76, 106, 255, 0.28);
+    }
+    button:active {
+      transform: scale(0.95);
+    }
+    button.active {
+      border-color: var(--cyan);
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.28), rgba(108, 123, 255, 0.34));
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.24), 0 0 18px rgba(34, 211, 238, 0.35);
+      animation: pulseGlow 1.3s infinite alternate;
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        0 8px 22px rgba(108, 123, 255, 0.42);
+    }
+    button.primary:hover {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        0 10px 26px rgba(139, 92, 246, 0.52);
+    }
+    button.danger {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.26), rgba(153, 27, 27, 0.42));
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+      box-shadow: 0 4px 14px rgba(127, 29, 29, 0.3);
+    }
+    button.danger:hover {
+      border-color: rgba(252, 165, 165, 0.8);
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.32);
+    }
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.2), 0 0 12px rgba(34, 211, 238, 0.25); }
+      to   { box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.42), 0 0 24px rgba(34, 211, 238, 0.55); }
+    }
+
+    select, input, textarea {
       font: inherit;
       color: var(--text);
       background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 11px;
+      border-radius: 14px;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    button { cursor: pointer; }
-    button.primary { background: var(--accent); border-color: transparent; }
-    button.danger { background: var(--danger); border-color: transparent; }
-    .settings {
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+    }
+
+    .drawer {
       display: none;
+      flex-shrink: 0;
+      max-height: 45dvh;
+      overflow-y: auto;
       padding: 12px 14px;
       background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
       gap: 8px;
       flex-direction: column;
     }
-    .settings.open { display: flex; }
+    .drawer.open { display: flex; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 8px;
     }
     .chat {
-      flex: 1;
-      padding: 14px;
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .msg {
       max-width: 88%;
-      padding: 10px 13px;
-      border-radius: 14px;
+      padding: 11px 14px;
+      border-radius: 18px;
       white-space: pre-wrap;
-      line-height: 1.45;
+      line-height: 1.48;
+      overflow-wrap: anywhere;
     }
     .msg.user {
       align-self: flex-end;
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 8px 20px rgba(91, 108, 255, 0.28);
     }
     .msg.bot {
       align-self: flex-start;
@@ -104,100 +197,178 @@
     }
     .msg.err {
       align-self: flex-start;
-      background: #3a1822;
-      border: 1px solid var(--danger);
+      background: rgba(58, 24, 34, 0.9);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+    }
+    .msg-actions {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .msg-actions button {
+      padding: 5px 10px;
+      font-size: 11.5px;
+      border-radius: 999px;
+    }
+    .bottom-dock {
+      flex-shrink: 0;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     .quick {
-      padding: 0 14px 8px;
+      padding: 8px 12px 4px;
       display: flex;
       gap: 6px;
       overflow-x: auto;
     }
-    .quick button { padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+    .quick button {
+      padding: 6px 12px;
+      font-size: 12.5px;
+      white-space: nowrap;
+      background: rgba(34, 46, 80, 0.65);
+    }
     form {
-      padding: 10px 14px 14px;
-      background: var(--panel);
-      border-top: 1px solid var(--border);
+      padding: 6px 12px 10px;
       display: flex;
       gap: 8px;
       align-items: flex-end;
     }
+    #micBtn {
+      width: 54px;
+      height: 44px;
+      padding: 0;
+      flex-shrink: 0;
+      border-radius: 16px;
+      font-size: 12px;
+    }
+    #chatForm button[type="submit"] {
+      height: 44px;
+      padding: 0 18px;
+      flex-shrink: 0;
+      border-radius: 16px;
+    }
     textarea {
       flex: 1;
+      min-width: 0;
       resize: none;
       min-height: 44px;
-      max-height: 140px;
+      max-height: 120px;
     }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-size: 14px;
+    }
+    .list-item button {
+      padding: 5px 11px;
+      font-size: 12px;
+    }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .hint { color: var(--muted); font-size: 12px; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="title">
-      <span class="dot"></span>
-      <span>Виктория — личный ИИ</span>
-    </div>
-    <div class="toolbar">
-      <button type="button" id="toggleSettings">API и прокси</button>
-      <button type="button" id="clearChat" class="danger">Очистить</button>
-    </div>
-  </header>
+  <div class="app">
+    <header>
+      <div class="title">
+        <span class="dot"></span>
+        <span>Виктория</span>
+      </div>
+      <div class="toolbar">
+        <button type="button" id="toggleVoiceOut">🔊 Озвучка: вкл</button>
+        <button type="button" id="toggleNotes">📝 Заметки</button>
+        <button type="button" id="toggleReminders">⏰ Напоминания</button>
+        <button type="button" id="toggleSettings">⚙️ API</button>
+        <button type="button" id="clearChat" class="danger">🗑 Очистить</button>
+      </div>
+    </header>
 
-  <section class="settings" id="settingsPanel">
-    <div class="grid">
-      <label>
-        <div class="hint">Endpoint (URL сервиса)</div>
-        <input id="endpointInput" type="text" placeholder="https://api.groq.com/openai/v1/chat/completions" />
-      </label>
-      <label>
-        <div class="hint">API-ключ (gsk_... или AIza...)</div>
-        <input id="apiKeyInput" type="password" placeholder="gsk_..." />
-      </label>
-      <label>
-        <div class="hint">Модель</div>
-        <input id="modelInput" type="text" placeholder="llama-3.3-70b-versatile" />
-      </label>
-      <label>
-        <div class="hint">Посредник (Cloudflare Worker, необязательно)</div>
-        <input id="relayUrlInput" type="text" placeholder="Оставьте пустым для прямого запроса к Groq" />
-      </label>
-      <label>
-        <div class="hint">Пароль посредника (RELAY_SECRET)</div>
-        <input id="relaySecretInput" type="password" placeholder="Секрет" />
-      </label>
-      <label>
-        <div class="hint">Веб-поиск</div>
-        <select id="searchModeInput">
-          <option value="off">Выключен</option>
-          <option value="wiki">Википедия через Relay</option>
-          <option value="google">Google Grounding (только Gemini)</option>
-        </select>
-      </label>
-    </div>
-    <div class="toolbar">
-      <button type="button" id="saveSettings" class="primary">Сохранить</button>
-      <span class="hint" id="saveStatus"></span>
-    </div>
-  </section>
+    <section class="drawer" id="settingsPanel">
+      <div class="grid">
+        <label>
+          <div class="hint">Endpoint (URL сервиса)</div>
+          <input id="endpointInput" type="text" placeholder="https://api.groq.com/openai/v1/chat/completions" />
+        </label>
+        <label>
+          <div class="hint">API-ключ (gsk_... или AIza...)</div>
+          <input id="apiKeyInput" type="password" placeholder="gsk_..." />
+        </label>
+        <label>
+          <div class="hint">Модель</div>
+          <input id="modelInput" type="text" placeholder="openai/gpt-oss-120b" />
+        </label>
+        <label>
+          <div class="hint">Посредник (Cloudflare Worker)</div>
+          <input id="relayUrlInput" type="text" placeholder="Оставьте пустым для прямого запроса" />
+        </label>
+        <label>
+          <div class="hint">Пароль посредника (RELAY_SECRET)</div>
+          <input id="relaySecretInput" type="password" placeholder="Секрет" />
+        </label>
+        <label>
+          <div class="hint">Веб-поиск</div>
+          <select id="searchModeInput">
+            <option value="wiki">Википедия (рекомендуется)</option>
+            <option value="off">Выключен</option>
+            <option value="google">Google Grounding (только Gemini)</option>
+          </select>
+        </label>
+      </div>
+      <div class="toolbar">
+        <button type="button" id="saveSettings" class="primary">💾 Сохранить</button>
+        <span class="hint" id="saveStatus"></span>
+      </div>
+    </section>
 
-  <main class="chat" id="chat"></main>
+    <section class="drawer" id="notesPanel">
+      <div class="row">
+        <input id="noteInput" type="text" placeholder="Новая заметка..." style="flex:1;min-width:180px;" />
+        <button type="button" id="addNoteBtn" class="primary">＋ Добавить</button>
+      </div>
+      <div id="notesList"></div>
+    </section>
 
-  <div class="quick">
-    <button type="button" data-q="Кратко: ">Кратко</button>
-    <button type="button" data-q="Переведи на русский: ">Перевод</button>
-    <button type="button" data-q="Объясни просто: ">Просто</button>
-    <button type="button" data-q="Найди в интернете: ">Поиск</button>
+    <section class="drawer" id="remindersPanel">
+      <div class="row">
+        <input id="remTextInput" type="text" placeholder="О чём напомнить..." style="flex:1;min-width:160px;" />
+        <input id="remTimeInput" type="datetime-local" />
+        <button type="button" id="addRemBtn" class="primary">⏱ Поставить</button>
+      </div>
+      <div class="hint" id="notifStatus"></div>
+      <div id="remindersList"></div>
+    </section>
+
+    <main class="chat" id="chat"></main>
+
+    <div class="bottom-dock">
+      <div class="quick">
+        <button type="button" data-q="Кратко: ">⚡ Кратко</button>
+        <button type="button" data-q="Переведи на русский: ">🌐 Перевод</button>
+        <button type="button" data-q="Объясни просто: ">💡 Просто</button>
+        <button type="button" data-q="Найди в Википедии: ">🔎 Вики</button>
+      </div>
+      <form id="chatForm">
+        <button type="button" id="micBtn" title="Голосовой ввод">🎙</button>
+        <textarea id="promptInput" placeholder="Напиши сообщение..."></textarea>
+        <button type="submit" class="primary">➤</button>
+      </form>
+    </div>
   </div>
 
-  <form id="chatForm">
-    <textarea id="promptInput" placeholder="Напиши сообщение..."></textarea>
-    <button type="submit" class="primary">Отправить</button>
-  </form>
-
   <script>
-    const STORAGE_KEY = "viktoria_config_v1";
+    const STORAGE_KEY = "viktoria_config_v2";
     const DEFAULT_GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-    const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
+    const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 
     const state = {
       endpoint: DEFAULT_GROQ_ENDPOINT,
@@ -205,13 +376,23 @@
       model: DEFAULT_GROQ_MODEL,
       relayUrl: "",
       relaySecret: "",
-      searchMode: "off",
-      history: []
+      searchMode: "wiki",
+      voiceOut: true,
+      history: [],
+      notes: [],
+      reminders: []
     };
 
     const el = {
-      settingsPanel: document.getElementById("settingsPanel"),
+      panels: {
+        settings: document.getElementById("settingsPanel"),
+        notes: document.getElementById("notesPanel"),
+        reminders: document.getElementById("remindersPanel")
+      },
       toggleSettings: document.getElementById("toggleSettings"),
+      toggleNotes: document.getElementById("toggleNotes"),
+      toggleReminders: document.getElementById("toggleReminders"),
+      toggleVoiceOut: document.getElementById("toggleVoiceOut"),
       clearChat: document.getElementById("clearChat"),
       endpoint: document.getElementById("endpointInput"),
       apiKey: document.getElementById("apiKeyInput"),
@@ -221,10 +402,23 @@
       searchMode: document.getElementById("searchModeInput"),
       saveSettings: document.getElementById("saveSettings"),
       saveStatus: document.getElementById("saveStatus"),
+      noteInput: document.getElementById("noteInput"),
+      addNoteBtn: document.getElementById("addNoteBtn"),
+      notesList: document.getElementById("notesList"),
+      remTextInput: document.getElementById("remTextInput"),
+      remTimeInput: document.getElementById("remTimeInput"),
+      addRemBtn: document.getElementById("addRemBtn"),
+      remindersList: document.getElementById("remindersList"),
+      notifStatus: document.getElementById("notifStatus"),
       chat: document.getElementById("chat"),
       form: document.getElementById("chatForm"),
-      prompt: document.getElementById("promptInput")
+      prompt: document.getElementById("promptInput"),
+      micBtn: document.getElementById("micBtn")
     };
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
 
     function cleanUrl(u) {
       let s = (u || "").trim();
@@ -233,15 +427,23 @@
       return s.replace(/\]+$/g, "").replace(/\?url=$/i, "").replace(/\/+$/, "");
     }
 
-    function isOpenAiCompatible(endpoint, model, apiKey) {
-      const ep = (endpoint || "").toLowerCase();
-      const m = (model || "").toLowerCase();
-      const k = (apiKey || "").trim();
-      if (ep.includes("generativelanguage.googleapis.com")) return false;
-      if (ep.includes("api.groq.com") || ep.includes("openrouter.ai") || ep.includes("/openai/v1/chat/completions")) return true;
-      if (k.startsWith("gsk_") || k.startsWith("sk-or-")) return true;
-      if (/^(llama-|qwen-|deepseek-|mixtral-|gemma-)/.test(m)) return true;
-      return false;
+    function openPanel(name) {
+      for (const [k, node] of Object.entries(el.panels)) {
+        if (k === name) node.classList.toggle("open");
+        else node.classList.remove("open");
+      }
+    }
+
+    function speak(text) {
+      if (!state.voiceOut || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(text.slice(0, 600));
+      utt.lang = "ru-RU";
+      window.speechSynthesis.speak(utt);
+    }
+
+    function updateVoiceBtn() {
+      el.toggleVoiceOut.textContent = state.voiceOut ? "🔊 Озвучка: вкл" : "🔇 Озвучка: выкл";
     }
 
     function loadState() {
@@ -255,18 +457,22 @@
       el.relayUrl.value = state.relayUrl;
       el.relaySecret.value = state.relaySecret;
       el.searchMode.value = state.searchMode;
+      updateVoiceBtn();
       renderHistory();
+      renderNotes();
+      renderReminders();
     }
 
     function saveState() {
       state.endpoint = cleanUrl(el.endpoint.value) || DEFAULT_GROQ_ENDPOINT;
       state.apiKey = el.apiKey.value.trim();
-      state.model = (el.model.value || DEFAULT_GROQ_MODEL).trim();
+      state.model = (el.model.value || DEFAULT_GROQ_MODEL).trim().replace(/\.+$/, "");
       state.relayUrl = cleanUrl(el.relayUrl.value);
       state.relaySecret = el.relaySecret.value.trim();
       state.searchMode = el.searchMode.value;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      persist();
       el.endpoint.value = state.endpoint;
+      el.model.value = state.model;
       el.relayUrl.value = state.relayUrl;
       el.saveStatus.textContent = "Сохранено";
       setTimeout(() => { el.saveStatus.textContent = ""; }, 2000);
@@ -280,7 +486,29 @@
     function addMsg(role, text) {
       const div = document.createElement("div");
       div.className = "msg " + role;
-      div.textContent = text;
+      const body = document.createElement("div");
+      body.textContent = text;
+      div.appendChild(body);
+
+      if (role === "bot") {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+        const speakBtn = document.createElement("button");
+        speakBtn.type = "button";
+        speakBtn.textContent = "🔊 Озвучить";
+        speakBtn.onclick = () => speak(text);
+        const noteBtn = document.createElement("button");
+        noteBtn.type = "button";
+        noteBtn.textContent = "📝 В заметки";
+        noteBtn.onclick = () => {
+          state.notes.unshift({ id: Date.now(), text: text.slice(0, 240) });
+          persist();
+          renderNotes();
+        };
+        actions.append(speakBtn, noteBtn);
+        div.appendChild(actions);
+      }
+
       el.chat.appendChild(div);
       el.chat.scrollTop = el.chat.scrollHeight;
     }
@@ -288,19 +516,68 @@
     function renderHistory() {
       el.chat.innerHTML = "";
       if (!state.history.length) {
-        addMsg("bot", "Привет! Напиши сообщение. Если нужно, открой «API и прокси» и проверь настройки.");
+        addMsg("bot", "Привет! Я готова. Поле ввода закреплено внизу.");
         return;
       }
-      for (const item of state.history) {
-        addMsg(item.role, item.text);
+      for (const item of state.history) addMsg(item.role, item.text);
+    }
+
+    function renderNotes() {
+      el.notesList.innerHTML = "";
+      if (!state.notes.length) {
+        el.notesList.innerHTML = '<div class="hint">Заметок пока нет.</div>';
+        return;
+      }
+      for (const n of state.notes) {
+        const row = document.createElement("div");
+        row.className = "list-item";
+        const span = document.createElement("span");
+        span.textContent = n.text;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "danger";
+        del.textContent = "Удалить";
+        del.onclick = () => {
+          state.notes = state.notes.filter(x => x.id !== n.id);
+          persist();
+          renderNotes();
+        };
+        row.append(span, del);
+        el.notesList.appendChild(row);
+      }
+    }
+
+    function renderReminders() {
+      el.remindersList.innerHTML = "";
+      if (!state.reminders.length) {
+        el.remindersList.innerHTML = '<div class="hint">Напоминаний пока нет.</div>';
+        return;
+      }
+      for (const r of state.reminders) {
+        const row = document.createElement("div");
+        row.className = "list-item";
+        const span = document.createElement("span");
+        span.textContent = `${new Date(r.time).toLocaleString("ru-RU")} — ${r.text}${r.done ? " (сработало)" : ""}`;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "danger";
+        del.textContent = "Удалить";
+        del.onclick = () => {
+          state.reminders = state.reminders.filter(x => x.id !== r.id);
+          persist();
+          renderReminders();
+        };
+        row.append(span, del);
+        el.remindersList.appendChild(row);
       }
     }
 
     async function fetchWikiContext(query) {
       try {
-        const rawUrl = "https://ru.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=3&srsearch=" + encodeURIComponent(query);
+        const cleanQuery = query.replace(/^найди в википедии:\s*/i, "").trim();
+        const rawUrl = "https://ru.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=3&srsearch=" + encodeURIComponent(cleanQuery);
         const headers = {};
-        if (state.relaySecret) headers["X-Relay-Secret"] = state.relaySecret;
+        if (state.relaySecret && state.relayUrl) headers["X-Relay-Secret"] = state.relaySecret;
         const r = await fetch(wrapUrl(rawUrl), { headers });
         if (!r.ok) return "";
         const d = await r.json();
@@ -312,14 +589,21 @@
       }
     }
 
+    function isOpenAiCompatible(endpoint, model, apiKey) {
+      const ep = (endpoint || "").toLowerCase();
+      const m = (model || "").toLowerCase();
+      const k = (apiKey || "").trim();
+      if (ep.includes("generativelanguage.googleapis.com")) return false;
+      if (ep.includes("api.groq.com") || ep.includes("openrouter.ai") || ep.includes("/openai/v1/chat/completions")) return true;
+      if (k.startsWith("gsk_") || k.startsWith("sk-or-")) return true;
+      if (/^(openai\/|llama-|qwen-|deepseek-|mixtral-|gemma-)/.test(m)) return true;
+      return false;
+    }
+
     async function callOpenAiCompatible(history, webContext) {
       let targetUrl = cleanUrl(state.endpoint);
-      if (!targetUrl || targetUrl.includes("generativelanguage.googleapis.com")) {
-        targetUrl = DEFAULT_GROQ_ENDPOINT;
-      }
-      if (!/\/chat\/completions$/i.test(targetUrl)) {
-        targetUrl = targetUrl.replace(/\/+$/, "") + "/chat/completions";
-      }
+      if (!targetUrl || targetUrl.includes("generativelanguage.googleapis.com")) targetUrl = DEFAULT_GROQ_ENDPOINT;
+      if (!/\/chat\/completions$/i.test(targetUrl)) targetUrl += "/chat/completions";
 
       const headers = { "Content-Type": "application/json" };
       if (state.apiKey) headers["Authorization"] = `Bearer ${state.apiKey}`;
@@ -329,36 +613,29 @@
         role: m.role === "user" ? "user" : "assistant",
         content: m.text
       }));
-
       if (webContext) {
         messages.unshift({
           role: "system",
-          content: "Контекст из поиска (используй для ответа, ссылки не бери в скобки):\n" + webContext
+          content: "Контекст из Википедии (используй для ответа):\n" + webContext
         });
       }
 
-      const modelName = (state.model || DEFAULT_GROQ_MODEL).replace(/^models\//, "");
+      const modelName = (state.model || DEFAULT_GROQ_MODEL).replace(/^models\//, "").replace(/\.+$/, "");
       const res = await fetch(wrapUrl(targetUrl), {
         method: "POST",
         headers,
         body: JSON.stringify({ model: modelName, messages })
       });
-
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
         throw new Error(`HTTP ${res.status}${errText ? ": " + errText.slice(0, 220) : ""}`);
       }
-
       const data = await res.json();
-      const text = data?.choices?.[0]?.message?.content;
-      return (typeof text === "string" ? text : "").trim() || "Пустой ответ от модели.";
+      return (data?.choices?.[0]?.message?.content || "").trim() || "Пустой ответ от модели.";
     }
 
     async function callGemini(history, webContext) {
-      const base = cleanUrl(state.endpoint)
-        .replace(/\/openai\/v1\/chat\/completions$/i, "")
-        .replace(/\/openai\/chat\/completions$/i, "")
-        .replace(/\/models$/i, "");
+      const base = cleanUrl(state.endpoint).replace(/\/openai\/v1\/chat\/completions$/i, "").replace(/\/models$/i, "");
       const modelName = (state.model || "gemini-2.5-flash").replace(/^models\//, "");
       const targetUrl = `${base}/models/${encodeURIComponent(modelName)}:generateContent`;
 
@@ -366,59 +643,91 @@
       if (state.apiKey) headers["x-goog-api-key"] = state.apiKey;
       if (state.relaySecret && state.relayUrl) headers["X-Relay-Secret"] = state.relaySecret;
 
-      const contents = history.map(m => ({
-        role: m.role === "user" ? "user" : "model",
-        parts: [{ text: m.text }]
-      }));
-
+      const contents = history.map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] }));
       if (webContext) {
-        contents.unshift({
-          role: "user",
-          parts: [{ text: "Контекст из поиска (используй для ответа, ссылки не бери в скобки):\n" + webContext }]
-        });
+        contents.unshift({ role: "user", parts: [{ text: "Контекст из Википедии:\n" + webContext }] });
       }
-
       const body = { contents };
-      if (state.searchMode === "google") {
-        body.tools = [{ google_search: {} }];
-      }
+      if (state.searchMode === "google") body.tools = [{ google_search: {} }];
 
-      const res = await fetch(wrapUrl(targetUrl), {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body)
-      });
-
+      const res = await fetch(wrapUrl(targetUrl), { method: "POST", headers, body: JSON.stringify(body) });
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
         throw new Error(`HTTP ${res.status}${errText ? ": " + errText.slice(0, 220) : ""}`);
       }
-
       const data = await res.json();
-      const parts = data?.candidates?.[0]?.content?.parts || [];
-      return parts.map(p => p.text || "").join("").trim() || "Пустой ответ от модели.";
+      return (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim() || "Пустой ответ.";
     }
 
-    el.toggleSettings.addEventListener("click", () => {
-      el.settingsPanel.classList.toggle("open");
-    });
+    el.toggleSettings.onclick = () => openPanel("settings");
+    el.toggleNotes.onclick = () => openPanel("notes");
+    el.toggleReminders.onclick = async () => {
+      openPanel("reminders");
+      if ("Notification" in window && Notification.permission === "default") {
+        await Notification.requestPermission();
+      }
+      el.notifStatus.textContent = ("Notification" in window)
+        ? `Уведомления браузера: ${Notification.permission}`
+        : "Уведомления недоступны, сработает звук и сообщение в чате.";
+    };
+    el.toggleVoiceOut.onclick = () => {
+      state.voiceOut = !state.voiceOut;
+      updateVoiceBtn();
+      persist();
+    };
+    el.saveSettings.onclick = saveState;
 
-    el.saveSettings.addEventListener("click", saveState);
-
-    el.clearChat.addEventListener("click", () => {
+    el.clearChat.onclick = () => {
       state.history = [];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      persist();
       renderHistory();
-    });
+    };
+
+    el.addNoteBtn.onclick = () => {
+      const t = el.noteInput.value.trim();
+      if (!t) return;
+      state.notes.unshift({ id: Date.now(), text: t });
+      el.noteInput.value = "";
+      persist();
+      renderNotes();
+    };
+
+    el.addRemBtn.onclick = () => {
+      const text = el.remTextInput.value.trim();
+      const time = new Date(el.remTimeInput.value).getTime();
+      if (!text || !time) return;
+      state.reminders.push({ id: Date.now(), text, time, done: false });
+      el.remTextInput.value = "";
+      persist();
+      renderReminders();
+    };
 
     document.querySelectorAll(".quick button").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.onclick = () => {
         el.prompt.value = btn.dataset.q + el.prompt.value;
         el.prompt.focus();
-      });
+      };
     });
 
-    el.form.addEventListener("submit", async (e) => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = "ru-RU";
+      rec.onresult = (ev) => {
+        const spoken = ev.results?.[0]?.[0]?.transcript || "";
+        el.prompt.value = (el.prompt.value + " " + spoken).trim();
+        el.prompt.focus();
+      };
+      rec.onend = () => el.micBtn.classList.remove("active");
+      el.micBtn.onclick = () => {
+        el.micBtn.classList.add("active");
+        rec.start();
+      };
+    } else {
+      el.micBtn.onclick = () => addMsg("err", "Голосовой ввод не поддерживается этим браузером.");
+    }
+
+    el.form.onsubmit = async (e) => {
       e.preventDefault();
       const text = el.prompt.value.trim();
       if (!text) return;
@@ -440,13 +749,35 @@
           : await callGemini(state.history, webContext);
         pending.remove();
         state.history.push({ role: "model", text: reply });
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        persist();
         addMsg("bot", reply);
+        speak(reply);
       } catch (err) {
         pending.remove();
         addMsg("err", "Ошибка соединения: " + (err?.message || err));
       }
-    });
+    };
+
+    setInterval(() => {
+      const now = Date.now();
+      let changed = false;
+      for (const r of state.reminders) {
+        if (!r.done && now >= r.time) {
+          r.done = true;
+          changed = true;
+          const msg = `Напоминание: ${r.text}`;
+          addMsg("bot", msg);
+          speak(msg);
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("Виктория", { body: r.text });
+          }
+        }
+      }
+      if (changed) {
+        persist();
+        renderReminders();
+      }
+    }, 15000);
 
     loadState();
   </script>
