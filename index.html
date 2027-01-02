@@ -13,8 +13,8 @@
       --bg-photo: url("https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1600&q=80");
       --dim-top: 0.68;
       --dim-bottom: 0.84;
-      --panel: rgba(13, 19, 35, 0.68);
-      --panel-2: rgba(25, 35, 62, 0.66);
+      --panel: rgba(13, 19, 35, 0.72);
+      --panel-2: rgba(25, 35, 62, 0.68);
       --text: #f5f7ff;
       --muted: #b8c5e6;
       --accent: #6c7bff;
@@ -117,6 +117,11 @@
       padding-bottom: 2px;
     }
     .toolbar::-webkit-scrollbar { display: none; }
+    .drawer .toolbar {
+      flex-wrap: wrap;
+      overflow-x: visible;
+      align-items: center;
+    }
 
     button {
       position: relative;
@@ -186,14 +191,17 @@
     .drawer {
       display: none;
       flex-shrink: 0;
-      max-height: 48dvh;
+      max-height: 70dvh;
       overflow-y: auto;
-      padding: 12px 14px;
-      background: var(--panel);
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      padding: 12px 14px 16px;
+      background: rgba(13, 19, 35, 0.88);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border);
-      gap: 9px;
+      gap: 10px;
       flex-direction: column;
     }
     .drawer.open { display: flex; }
@@ -679,8 +687,12 @@
 
     function openPanel(name) {
       for (const [k, node] of Object.entries(el.panels)) {
-        if (k === name) node.classList.toggle("open");
-        else node.classList.remove("open");
+        if (k === name) {
+          node.classList.toggle("open");
+          if (node.classList.contains("open")) node.scrollTop = 0;
+        } else {
+          node.classList.remove("open");
+        }
       }
     }
 
